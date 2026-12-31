@@ -1563,8 +1563,8 @@ jawaban : a. Opsi A</pre>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxH-pSevdYalMXJieT63USFPEbiulwepR9WE8V_J_0E5GtuHsxR0eVeuBC7EFsVpMs_/exec';
     let databaseSiswa = [];
 
-    function isScriptUrlConfigured() {
-  return SCRIPT_URL && SCRIPT_URL !== 'https://script.google.com/macros/s/AKfycbxH-pSevdYalMXJieT63USFPEbiulwepR9WE8V_J_0E5GtuHsxR0eVeuBC7EFsVpMs_/exec' && SCRIPT_URL.startsWith('http');
+   function isScriptUrlConfigured() {
+  return Boolean(SCRIPT_URL && SCRIPT_URL.startsWith('https://script.google.com/'));
 }
 
     async function muatDatabaseSiswa() {
