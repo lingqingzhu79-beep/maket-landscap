@@ -480,10 +480,18 @@ jawaban : a. Opsi A</pre>
         </div>
 
         <!-- Navigasi Nomor Soal Cepat -->
-        <div class="mt-4 bg-white rounded-2xl border border-paper-200 p-4">
-          <p class="text-xs font-bold text-slate-600 mb-2">Navigasi Nomor Soal Pilihan Ganda:</p>
-          <div id="quiz-number-grid" class="flex flex-wrap gap-1.5">
-            <!-- Diisi JS -->
+        <div class="mt-4 bg-white rounded-2xl border border-paper-200 p-4 space-y-3">
+          <div>
+            <p class="text-xs font-bold text-slate-600 mb-2">Navigasi Nomor Soal Pilihan Ganda (1–25):</p>
+            <div id="quiz-number-grid" class="flex flex-wrap gap-1.5">
+              <!-- Diisi JS -->
+            </div>
+          </div>
+          <div class="pt-3 border-t border-paper-200">
+            <p class="text-xs font-bold text-slate-600 mb-2">Navigasi Nomor Soal Esai (E1–E10):</p>
+            <div id="quiz-essay-number-grid" class="flex flex-wrap gap-1.5">
+              <!-- Diisi JS -->
+            </div>
           </div>
         </div>
       </div>
@@ -1277,7 +1285,8 @@ jawaban : a. Opsi A</pre>
     let quizQuestionsPG = [];
     let quizQuestionsEssay = [];
     let userAnswers = {};
-    let currentQIndex = 0;
+    let essayAnswers = {};
+    let currentQIndex = 0; // 0..24 = PG, 25..34 = Esai (E1..E10)
     let cheatCount = 0;
     let isWindowBlurred = false;
     let lastResultPayload = null;
@@ -1306,6 +1315,7 @@ jawaban : a. Opsi A</pre>
       quizActive = true;
       cheatCount = 0;
       userAnswers = {};
+      essayAnswers = {};
       currentQIndex = 0;
 
       if (scope === 'all') {
@@ -1350,35 +1360,64 @@ jawaban : a. Opsi A</pre>
     }
 
     function renderQuestion() {
-      const qObj = quizQuestionsPG[currentQIndex];
+      const totalPG = quizQuestionsPG.length;
+      const totalEssay = quizQuestionsEssay.length;
+      const totalAll = totalPG + totalEssay;
       const letters = ['a', 'b', 'c', 'd', 'e'];
-      const total = quizQuestionsPG.length;
-      document.getElementById('quiz-progress-badge').textContent = `Soal ${currentQIndex + 1} / ${total}`;
 
-      const selectedIdx = userAnswers[currentQIndex];
-      const html = `
-        <div class="mb-5">
-          <span class="inline-block px-2.5 py-0.5 rounded bg-paper-200 text-slate-700 text-xs font-bold mb-2">Bab ${qObj.bab}</span>
-          <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">${currentQIndex + 1}. ${qObj.q}</h3>
-        </div>
-        <div class="space-y-2.5">
-          ${qObj.options.map((opt, idx) => `
-            <button onclick="selectAnswer(${idx})" class="w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${selectedIdx === idx ? 'bg-emerald-50 border-emeraldArch-700 ring-2 ring-emeraldArch-600/30 font-semibold text-emeraldArch-900' : 'bg-white border-paper-200 hover:border-emeraldArch-600 text-slate-700'}">
-              <span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold uppercase ${selectedIdx === idx ? 'bg-emeraldArch-700 text-white' : 'bg-paper-200 text-slate-600'}">${letters[idx]}</span>
-              <span class="text-sm leading-snug pt-0.5">${opt}</span>
-            </button>
-          `).join('')}
-        </div>
-      `;
-      document.getElementById('quiz-question-content').innerHTML = html;
+      if (currentQIndex < totalPG) {
+        // ---- TAMPILKAN SOAL PILIHAN GANDA (1–25) ----
+        const qObj = quizQuestionsPG[currentQIndex];
+        document.getElementById('quiz-progress-badge').textContent = `PG ${currentQIndex + 1} / ${totalPG}`;
+        const selectedIdx = userAnswers[currentQIndex];
+
+        const html = `
+          <div class="mb-5">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-paper-200 text-slate-700 text-xs font-bold mb-2">Pilihan Ganda • Bab ${qObj.bab}</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">${currentQIndex + 1}. ${qObj.q}</h3>
+          </div>
+          <div class="space-y-2.5">
+            ${qObj.options.map((opt, idx) => `
+              <button onclick="selectAnswer(${idx})" class="w-full text-left p-3.5 rounded-xl border transition-all flex items-start gap-3 ${selectedIdx === idx ? 'bg-emerald-50 border-emeraldArch-700 ring-2 ring-emeraldArch-600/30 font-semibold text-emeraldArch-900' : 'bg-white border-paper-200 hover:border-emeraldArch-600 text-slate-700'}">
+                <span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold uppercase ${selectedIdx === idx ? 'bg-emeraldArch-700 text-white' : 'bg-paper-200 text-slate-600'}">${letters[idx]}</span>
+                <span class="text-sm leading-snug pt-0.5">${opt}</span>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        document.getElementById('quiz-question-content').innerHTML = html;
+      } else {
+        // ---- TAMPILKAN SOAL ESAI (E1–E10) ----
+        const essayIdx = currentQIndex - totalPG;
+        const esObj = quizQuestionsEssay[essayIdx];
+        document.getElementById('quiz-progress-badge').textContent = `Esai E${essayIdx + 1} / ${totalEssay}`;
+        const savedText = essayAnswers[essayIdx] || '';
+
+        const html = `
+          <div class="mb-4">
+            <span class="inline-block px-2.5 py-0.5 rounded bg-amber-100 text-amber-800 text-xs font-bold mb-2">Soal Esai • Bab ${esObj.bab}</span>
+            <h3 class="text-base sm:text-lg font-bold text-slate-800 leading-relaxed">E${essayIdx + 1}. ${esObj.q}</h3>
+          </div>
+          <div class="space-y-2">
+            <label for="essay-input-${essayIdx}" class="block text-xs font-bold text-slate-600">Ketik jawaban esai Anda di bawah ini:</label>
+            <textarea id="essay-input-${essayIdx}" rows="6" oninput="saveEssayAnswer(${essayIdx}, this.value)" placeholder="Tuliskan jawaban lengkap Anda di sini..." class="w-full p-4 rounded-xl border border-paper-200 focus:outline-none focus:ring-2 focus:ring-emeraldArch-600 bg-white text-sm text-slate-800 leading-relaxed shadow-inner">${savedText}</textarea>
+            <p class="text-[11px] text-slate-500">Jawaban tersimpan otomatis saat Anda mengetik dan akan dikirim ke Google Sheet bersama skor Pilihan Ganda.</p>
+          </div>
+        `;
+        document.getElementById('quiz-question-content').innerHTML = html;
+      }
 
       document.getElementById('btn-prev-q').disabled = currentQIndex === 0;
-      if (currentQIndex === total - 1) {
-        document.getElementById('btn-next-q').classList.add('hidden');
-        document.getElementById('btn-submit-q').classList.remove('hidden');
+      const submitBtn = document.getElementById('btn-submit-q');
+      const nextBtn = document.getElementById('btn-next-q');
+      submitBtn.textContent = 'Selesai & Kirim Nilai';
+
+      if (currentQIndex === totalAll - 1) {
+        nextBtn.classList.add('hidden');
+        submitBtn.classList.remove('hidden');
       } else {
-        document.getElementById('btn-next-q').classList.remove('hidden');
-        document.getElementById('btn-submit-q').classList.add('hidden');
+        nextBtn.classList.remove('hidden');
+        submitBtn.classList.add('hidden');
       }
       renderNumberGrid();
     }
@@ -1388,8 +1427,14 @@ jawaban : a. Opsi A</pre>
       renderQuestion();
     }
 
+    function saveEssayAnswer(essayIdx, value) {
+      essayAnswers[essayIdx] = value;
+      renderNumberGrid();
+    }
+
     function nextQuestion() {
-      if (currentQIndex < quizQuestionsPG.length - 1) {
+      const totalAll = quizQuestionsPG.length + quizQuestionsEssay.length;
+      if (currentQIndex < totalAll - 1) {
         currentQIndex++;
         renderQuestion();
       }
@@ -1408,16 +1453,33 @@ jawaban : a. Opsi A</pre>
     }
 
     function renderNumberGrid() {
-      const grid = document.getElementById('quiz-number-grid');
-      grid.innerHTML = quizQuestionsPG.map((_, idx) => {
-        const answered = userAnswers[idx] !== undefined;
-        const active = idx === currentQIndex;
-        return `
-          <button onclick="jumpToQuestion(${idx})" class="w-8 h-8 rounded-lg text-xs font-bold transition ${active ? 'bg-emeraldArch-800 text-white ring-2 ring-emerald-400' : answered ? 'bg-emerald-100 text-emeraldArch-800 border border-emerald-300' : 'bg-paper-100 text-slate-600 border border-paper-200 hover:bg-paper-200'}">
-            ${idx + 1}
-          </button>
-        `;
-      }).join('');
+      const totalPG = quizQuestionsPG.length;
+      const gridPG = document.getElementById('quiz-number-grid');
+      if (gridPG) {
+        gridPG.innerHTML = quizQuestionsPG.map((_, idx) => {
+          const answered = userAnswers[idx] !== undefined;
+          const active = idx === currentQIndex;
+          return `
+            <button onclick="jumpToQuestion(${idx})" class="w-8 h-8 rounded-lg text-xs font-bold transition ${active ? 'bg-emeraldArch-800 text-white ring-2 ring-emerald-400' : answered ? 'bg-emerald-100 text-emeraldArch-800 border border-emerald-300' : 'bg-paper-100 text-slate-600 border border-paper-200 hover:bg-paper-200'}">
+              ${idx + 1}
+            </button>
+          `;
+        }).join('');
+      }
+
+      const gridEssay = document.getElementById('quiz-essay-number-grid');
+      if (gridEssay) {
+        gridEssay.innerHTML = quizQuestionsEssay.map((_, eIdx) => {
+          const globalIdx = totalPG + eIdx;
+          const answered = Boolean((essayAnswers[eIdx] || '').trim());
+          const active = globalIdx === currentQIndex;
+          return `
+            <button onclick="jumpToQuestion(${globalIdx})" class="px-2.5 h-8 rounded-lg text-xs font-bold transition ${active ? 'bg-wood-600 text-white ring-2 ring-amber-400' : answered ? 'bg-amber-100 text-amber-900 border border-amber-300' : 'bg-paper-100 text-slate-600 border border-paper-200 hover:bg-paper-200'}">
+              E${eIdx + 1}
+            </button>
+          `;
+        }).join('');
+      }
     }
 
     function submitQuiz() {
@@ -1431,6 +1493,10 @@ jawaban : a. Opsi A</pre>
       const nama = document.getElementById('pilihNama')?.value || '-';
       const modeLabel = document.getElementById('quiz-title-label')?.textContent || 'Ujian Lengkap';
 
+      const ringkasanEsai = quizQuestionsEssay
+        .map((_, idx) => `${idx + 1}) ${(essayAnswers[idx] || '').trim() || '-'}`)
+        .join(' | ');
+
       quizActive = false;
       document.getElementById('quiz-active').classList.add('hidden');
       document.getElementById('header-exam-badge').classList.add('hidden');
@@ -1441,7 +1507,6 @@ jawaban : a. Opsi A</pre>
       document.getElementById('result-score-display').textContent = score;
       document.getElementById('result-detail-text').textContent = `Anda menjawab benar ${correct} dari ${total} soal Pilihan Ganda. (Pelanggaran anti-curang selama ujian: ${cheatCount} kali)`;
 
-      const ringkasanEsai = `${quizQuestionsEssay.length} soal esai ditampilkan untuk koreksi mandiri`;
       lastResultPayload = {
         modeUjian: modeLabel,
         skorPG: score,
@@ -1451,17 +1516,23 @@ jawaban : a. Opsi A</pre>
       kirimNilaiKeSheet(modeLabel, score, ringkasanEsai, cheatCount);
 
       const essayList = document.getElementById('result-essay-list');
-      essayList.innerHTML = quizQuestionsEssay.map((es, idx) => `
-        <div class="p-4 rounded-xl bg-paper-50 border border-paper-200">
-          <p class="font-bold text-slate-800 text-sm">${idx + 1}. ${es.q}</p>
-          <button onclick="this.nextElementSibling.classList.toggle('hidden')" class="mt-2 text-xs font-bold text-emeraldArch-700 hover:underline">
-            Tampilkan / Sembunyikan Kunci Pembahasan
-          </button>
-          <div class="hidden mt-2 p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emeraldArch-900 leading-relaxed">
-            <strong>Kunci Pembahasan:</strong> ${es.answer}
+      essayList.innerHTML = quizQuestionsEssay.map((es, idx) => {
+        const studentAns = (essayAnswers[idx] || '').trim();
+        return `
+          <div class="p-4 rounded-xl bg-paper-50 border border-paper-200 space-y-2">
+            <p class="font-bold text-slate-800 text-sm">E${idx + 1}. ${es.q}</p>
+            <div class="p-3 rounded-lg bg-white border border-paper-200 text-xs text-slate-700 leading-relaxed">
+              <strong class="text-wood-700">Jawaban Siswa:</strong> ${studentAns ? studentAns : '<span class="italic text-slate-400">(Tidak dijawab)</span>'}
+            </div>
+            <button onclick="this.nextElementSibling.classList.toggle('hidden')" class="text-xs font-bold text-emeraldArch-700 hover:underline">
+              Tampilkan / Sembunyikan Kunci Pembahasan
+            </button>
+            <div class="hidden p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-xs text-emeraldArch-900 leading-relaxed">
+              <strong>Kunci Pembahasan:</strong> ${es.answer}
+            </div>
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -1474,6 +1545,7 @@ jawaban : a. Opsi A</pre>
       if (cheatCount % 2 === 0) {
         // Reset ke nomor 1 & kosongkan / acak ulang jawaban
         userAnswers = {};
+        essayAnswers = {};
         currentQIndex = 0;
         quizQuestionsPG = shuffleArray(quizQuestionsPG);
         renderQuestion();
@@ -1563,9 +1635,9 @@ jawaban : a. Opsi A</pre>
     const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxH-pSevdYalMXJieT63USFPEbiulwepR9WE8V_J_0E5GtuHsxR0eVeuBC7EFsVpMs_/exec';
     let databaseSiswa = [];
 
-   function isScriptUrlConfigured() {
-  return Boolean(SCRIPT_URL && SCRIPT_URL.startsWith('https://script.google.com/'));
-}
+    function isScriptUrlConfigured() {
+      return Boolean(SCRIPT_URL && SCRIPT_URL.startsWith('https://script.google.com/'));
+    }
 
     async function muatDatabaseSiswa() {
       const statusEl = document.getElementById('status-koneksi-sheet');
